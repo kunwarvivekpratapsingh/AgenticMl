@@ -1,0 +1,11 @@
+anthropic>=0.69
+xgboost>=2.0
+scikit-learn>=1.4
+pandas>=2.2
+numpy>=1.26
+shap>=0.45
+joblib>=1.4
+# deployment backends (optional but used by deploy_model)
+mlflow>=2.12
+fastapi>=0.110
+uvicorn>=0.29

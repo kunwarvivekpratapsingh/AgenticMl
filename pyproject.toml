@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agentic-ml-fraud"
+version = "0.1.0"
+description = "Planner-executor agent (Claude Opus 4.8) that runs a governed, end-to-end fraud/risk-scoring ML pipeline."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary" }
+authors = [{ name = "Agentic ML" }]
+keywords = ["agentic", "ml", "fraud", "xgboost", "shap", "claude", "anthropic"]
+
+# Core runtime: planner (Claude API) + the offline ML pipeline.
+dependencies = [
+    "anthropic>=0.69",
+    "xgboost>=2.0",
+    "scikit-learn>=1.4",
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "shap>=0.45",
+    "joblib>=1.4",
+]
+
+[project.optional-dependencies]
+# Deployment backends used by `deploy_model` (MLflow registry + FastAPI serving).
+# The deploy handler degrades gracefully to joblib-only if these are absent.
+deploy = [
+    "mlflow>=2.12",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+]
+# Test tooling.
+test = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+agentml = "agentml.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
