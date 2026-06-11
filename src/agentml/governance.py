@@ -31,12 +31,29 @@ TOOL_PERMISSIONS: dict[str, Permission] = {
     "explain_model": Permission.AUTO,
     "query_artifact": Permission.AUTO,
     "deploy_model": Permission.GATED,
+    # feature discovery + catalog
+    "ask_user": Permission.AUTO,
+    "propose_features": Permission.AUTO,
+    "evaluate_features": Permission.AUTO,
+    "materialize_features": Permission.AUTO,
+    "register_features": Permission.GATED,   # publishes to shared cross-run catalog
+    "list_catalog_features": Permission.AUTO,
+    "get_catalog_feature": Permission.AUTO,
+}
+
+# Tools a feature engineer may use — feature work, but NOT train/deploy.
+_FEATURE_TOOLS = {
+    "profile_dataset", "ask_user", "propose_features", "evaluate_features",
+    "materialize_features", "register_features", "list_catalog_features",
+    "get_catalog_feature", "query_artifact",
 }
 
 # RBAC — which roles may invoke which tools.
 ROLE_PERMISSIONS: dict[str, set[str]] = {
     "ml_engineer": set(TOOL_PERMISSIONS),                       # everything
-    "analyst": {"profile_dataset", "evaluate_model", "explain_model", "query_artifact"},
+    "feature_engineer": set(_FEATURE_TOOLS),                    # features only
+    "analyst": {"profile_dataset", "evaluate_model", "explain_model",
+                "query_artifact", "list_catalog_features", "get_catalog_feature"},
 }
 
 
@@ -87,6 +104,14 @@ class Governor:
             return Decision(False, "cannot deploy: profiling flagged target leakage")
         return Decision(True, requires_human=True)
 
+    def check_register_policy(self, state: dict[str, Any]) -> Decision:
+        """Policy floor for publishing features to the durable catalog."""
+        if not state.get("selected_artifact_id"):
+            return Decision(False, "cannot register: no features selected yet (run evaluate_features)")
+        if self.policy.forbid_leakage and state.get("leakage_flagged"):
+            return Decision(False, "cannot register: leakage was flagged for these features")
+        return Decision(True, requires_human=True)
+
     def authorize(self, tool: str, tool_input: dict[str, Any], state: dict[str, Any]) -> Decision:
         rbac = self.check_rbac(tool)
         if not rbac.allowed:
@@ -94,12 +119,17 @@ class Governor:
         if TOOL_PERMISSIONS[tool] is Permission.AUTO:
             return Decision(True)
 
-        # GATED: policy pre-check, then human approval.
-        policy = self.check_deploy_policy(state)
+        # GATED: policy pre-check, then human approval. Branch per gated tool.
+        if tool == "register_features":
+            policy = self.check_register_policy(state)
+            n = len(state.get("feature_eval_summary", {}).get("ranked", []))
+            ctx = f"publish {n} discovered features to the durable catalog"
+        else:  # deploy_model
+            policy = self.check_deploy_policy(state)
+            m = state.get("eval_metrics", {})
+            ctx = f"PR-AUC={m.get('pr_auc')}, recall={m.get('recall')}, SHAP=ready"
         if not policy.allowed:
             return policy
-        m = state.get("eval_metrics", {})
-        ctx = f"PR-AUC={m.get('pr_auc')}, recall={m.get('recall')}, SHAP=ready"
         if self.approval_fn(tool, tool_input, ctx):
             return Decision(True, reason="human approved")
-        return Decision(False, reason="human rejected deployment")
+        return Decision(False, reason="human rejected")

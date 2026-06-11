@@ -27,10 +27,11 @@ ENV/
 .coverage
 htmlcov/
 
-# Pipeline run output / artifacts / models
+# Pipeline run output / artifacts / models / feature catalog
 runs/
 deploys/
 mlruns/
+feature_store/
 *.joblib
 
 # Editor / OS

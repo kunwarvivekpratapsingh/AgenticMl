@@ -24,8 +24,9 @@ class DeployPolicy:
 
 
 # --- Paths -------------------------------------------------------------------
-RUNS_DIR = Path("runs")              # per-run artifacts + audit log live here
-DEPLOY_DIR = Path("deploys")         # generated serving apps + MLflow models
+RUNS_DIR = Path("runs")                  # per-run artifacts + audit log live here
+DEPLOY_DIR = Path("deploys")             # generated serving apps + MLflow models
+FEATURE_STORE_DIR = Path("feature_store")  # CROSS-RUN durable feature catalog
 
 
 @dataclass
@@ -37,3 +38,4 @@ class Settings:
     policy: DeployPolicy = field(default_factory=DeployPolicy)
     runs_dir: Path = RUNS_DIR
     deploy_dir: Path = DEPLOY_DIR
+    feature_store_dir: Path = FEATURE_STORE_DIR

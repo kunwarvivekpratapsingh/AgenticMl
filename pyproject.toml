@@ -21,6 +21,7 @@ dependencies = [
     "numpy>=1.26",
     "shap>=0.45",
     "joblib>=1.4",
+    "pyarrow>=15",        # Parquet backend for the durable feature store
 ]
 
 [project.optional-dependencies]
